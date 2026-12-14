@@ -27,6 +27,17 @@ jobs:
           sed -i '/<head>/a\  <meta name="google-site-verification" content="RI0lHh1M7MuVWez1K__nxE63xKZfUDfVEx36EF6CvlY">' _site/index.html
           sed -i 's|https://[^/]*/|https://khurramali071.github.io/gaon-shiksha-setu/|g' _site/robots.txt
           sed -i 's|<loc>.*</loc>|<loc>https://khurramali071.github.io/gaon-shiksha-setu/</loc>|' _site/sitemap.xml
+          # Validate the deployed XML and expose the same URLs in Google's text format.
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          site = Path('_site')
+          root = ET.parse(site / 'sitemap.xml')
+          urls = [item.text.strip() for item in root.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+          if urls != ['https://khurramali071.github.io/gaon-shiksha-setu/']:
+              raise SystemExit('Unexpected GitHub Pages sitemap content')
+          (site / 'sitemap.txt').write_text('\n'.join(urls) + '\n', encoding='utf-8')
+          PY
           test -s _site/index.html
           node --check _site/app.js
           node --check _site/content.js
