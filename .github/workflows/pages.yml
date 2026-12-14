@@ -24,6 +24,7 @@ jobs:
           cp -R dist _site
           sed -i '/google-site-verification/d' _site/index.html
           sed -i '/<head>/a\  <meta name="google-site-verification" content="wpTLei1Fq1-FnyECEBtoRD7OUQJJ7qTjwsHQgLaPpG8">' _site/index.html
+          sed -i '/<head>/a\  <meta name="google-site-verification" content="RI0lHh1M7MuVWez1K__nxE63xKZfUDfVEx36EF6CvlY">' _site/index.html
           sed -i 's|https://[^/]*/|https://khurramali071.github.io/gaon-shiksha-setu/|g' _site/robots.txt
           sed -i 's|<loc>.*</loc>|<loc>https://khurramali071.github.io/gaon-shiksha-setu/</loc>|' _site/sitemap.xml
           test -s _site/index.html
