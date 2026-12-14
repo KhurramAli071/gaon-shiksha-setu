@@ -1,10 +1,13 @@
 name: Homepage indexing
 on:
+  schedule:
+    - cron: '30 3 * * *' # 09:00 IST
   workflow_dispatch:
 
 permissions:
   contents: read
   id-token: write
+  issues: write
 concurrency:
   group: homepage-index
   cancel-in-progress: false
@@ -24,27 +27,31 @@ jobs:
           workload_identity_provider: projects/162268067031/locations/global/workloadIdentityPools/github-index/providers/github-actions
           service_account: index-monitor@gaon-shiksha-setu-index.iam.gserviceaccount.com
           token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/siteverification.verify_only
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
           create_credentials_file: false
-      - name: Verify the public homepage
+      - name: Inspect homepage and notify once
         env:
           ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          GH_TOKEN: ${{ github.token }}
         shell: python
         run: |
-          import json, os, urllib.request, urllib.error, re
+          import json, os, subprocess, urllib.request, urllib.error
           site = 'https://gaon-shiksha-setu-learning.curlyforge32.chatgpt.site/'
-          def post(path, data):
-              req = urllib.request.Request('https://www.googleapis.com/siteVerification/v1/' + path,
-                  data=json.dumps(data).encode(), headers={'Authorization': 'Bearer ' + os.environ['ACCESS_TOKEN'], 'Content-Type': 'application/json'})
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as response:
-                      return json.load(response)
-              except urllib.error.HTTPError as error:
-                  raise SystemExit(str(error.code) + ' ' + json.load(error)['error']['message'])
-          identity = {'type': 'SITE', 'identifier': site}
-          tag = post('token', {'site': identity, 'verificationMethod': 'META'})['token']
-          code = re.search(r'content="([a-zA-Z0-9_-]+)"', tag).group(1)
-          if code not in urllib.request.urlopen(site, timeout=30).read().decode():
-              print('Public HTML meta content:', code)
-          else:
-              print('Verified:', post('webResource?verificationMethod=META', {'site': identity})['site']['identifier'])
+          request = urllib.request.Request(
+              'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
+              data=json.dumps({'siteUrl': site, 'inspectionUrl': site, 'languageCode': 'en-US'}).encode(),
+              headers={'Authorization': 'Bearer ' + os.environ.pop('ACCESS_TOKEN'), 'Content-Type': 'application/json'})
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.load(response)['inspectionResult']['indexStatusResult']
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f'Inspection failed ({error.code}): ' + json.load(error)['error']['message'])
+          verdict = result['verdict']
+          print('Google index verdict:', verdict, result.get('coverageState', ''))
+          title = 'Gaon Shiksha Setu homepage is indexed on Google'
+          def gh(*args):
+              return subprocess.check_output(['gh', *args], text=True)
+          issues = gh('api', '--paginate', 'repos/{owner}/{repo}/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100', '--jq', '.[].title')
+          if verdict == 'PASS' and title not in issues.splitlines():
+              message = '@KhurramAli071 Google Search Console confirms indexing for ' + site + ' (PASS). Search ranking may vary.'
+              print(gh('issue', 'create', '--title', title, '--body', message))
