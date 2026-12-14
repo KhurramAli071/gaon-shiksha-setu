@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gaon-shiksha-setu-learning.curlyforge32.chatgpt.site/sitemap.xml
