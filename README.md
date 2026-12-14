@@ -2,7 +2,7 @@
 
 A Hindi and English learning companion for rural families, built around a student's question about what to study after school.
 
-**[Try the live demo](https://gaon-shiksha-setu-learning.curlyforge32.chatgpt.site/#ask)** — Select **10th ke baad kya padhu?**, open the suggested guide and compare two career routes.
+**[Try the live demo](https://khurramali071.github.io/gaon-shiksha-setu/#ask)** — Select **10th ke baad kya padhu?**, open the suggested guide and compare two career routes.
 
 ## Run the placement demo
 
